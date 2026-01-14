@@ -1,0 +1,178 @@
+import requests
+import json
+import time
+
+# SignalRGB API endpoint (default local address)
+SIGNALRGB_URL = "http://localhost:16038/api/v1"
+
+# Color definitions
+DEEP_RED = {"red": 255, "green": 0, "blue": 30}
+SHADOW_BLACK = {"red": 10, "green": 0, "blue": 10}
+UPSIDE_DOWN_BLUE = {"red": 0, "green": 20, "blue": 80}
+FLICKER_WHITE = {"red": 255, "green": 255, "blue": 255}
+
+def create_custom_effect():
+    """
+    Creates a complex custom lighting effect with:
+    - Deep red background at 40% brightness
+    - Slow pulse between deep red and shadow black (speed 2)
+    - Random white flicker at 10% intensity, 0.5 second frequency
+    - Creeping gradient sweep using upside down blue, left to right (speed 3)
+    - Soft vignette using shadow black at edges
+    """
+    
+    effect_config = {
+        "effectName": "Custom Atmospheric Scene",
+        "layers": [
+            {
+                "name": "Background Layer",
+                "type": "static",
+                "color": DEEP_RED,
+                "brightness": 40,
+                "blendMode": "normal"
+            },
+            {
+                "name": "Pulse Layer",
+                "type": "pulse",
+                "colorStart": DEEP_RED,
+                "colorEnd": SHADOW_BLACK,
+                "speed": 2,
+                "easing": "sine",
+                "brightness": 100,
+                "blendMode": "overlay"
+            },
+            {
+                "name": "Gradient Sweep",
+                "type": "gradient",
+                "color": UPSIDE_DOWN_BLUE,
+                "direction": "leftToRight",
+                "speed": 3,
+                "width": 30,
+                "repeat": True,
+                "blendMode": "add"
+            },
+            {
+                "name": "White Flicker",
+                "type": "flicker",
+                "color": FLICKER_WHITE,
+                "intensity": 10,
+                "frequency": 0.5,
+                "randomness": 100,
+                "blendMode": "lighten"
+            },
+            {
+                "name": "Vignette Edge",
+                "type": "vignette",
+                "color": SHADOW_BLACK,
+                "softness": 70,
+                "intensity": 80,
+                "blendMode": "multiply"
+            }
+        ]
+    }
+    
+    try:
+        # Apply the custom effect
+        response = requests.post(
+            f"{SIGNALRGB_URL}/custom-effect",
+            json=effect_config,
+            headers={"Content-Type": "application/json"},
+            timeout=5
+        )
+        
+        if response.status_code == 200:
+            print("✓ Successfully applied custom lighting effect!")
+            print("\nEffect Details:")
+            print("  • Background: Deep Red (255, 0, 30) at 40% brightness")
+            print("  • Pulse: Deep Red ↔ Shadow Black (10, 0, 10) - Speed 2")
+            print("  • Gradient: Upside Down Blue (0, 20, 80) L→R - Speed 3")
+            print("  • Flicker: White (255, 255, 255) - 10% intensity, 0.5s")
+            print("  • Vignette: Shadow Black edges - Soft blend")
+            return True
+        else:
+            print(f"✗ Error {response.status_code}: {response.text}")
+            print("\nTrying alternative method...")
+            return apply_effect_alternative()
+            
+    except requests.exceptions.ConnectionError:
+        print("✗ Could not connect to SignalRGB API")
+        print("\nAttempting manual effect creation...")
+        return create_effect_manually()
+    except Exception as e:
+        print(f"✗ Error: {str(e)}")
+        return False
+
+def apply_effect_alternative():
+    """
+    Alternative method using individual effect commands
+    """
+    try:
+        # Set base color
+        requests.post(f"{SIGNALRGB_URL}/set-color", 
+                     json={"color": DEEP_RED, "brightness": 40})
+        
+        # Enable effects
+        effects = [
+            {"type": "pulse", "colors": [DEEP_RED, SHADOW_BLACK], "speed": 2},
+            {"type": "gradient", "color": UPSIDE_DOWN_BLUE, "direction": "horizontal", "speed": 3},
+            {"type": "flicker", "color": FLICKER_WHITE, "intensity": 10, "frequency": 500},
+            {"type": "vignette", "color": SHADOW_BLACK}
+        ]
+        
+        for effect in effects:
+            response = requests.post(f"{SIGNALRGB_URL}/add-effect", json=effect)
+            time.sleep(0.2)
+        
+        print("✓ Applied effects using alternative method")
+        return True
+        
+    except Exception as e:
+        print(f"✗ Alternative method failed: {str(e)}")
+        return False
+
+def create_effect_manually():
+    """
+    Manual instructions if API doesn't support complex effects
+    """
+    print("\n" + "="*60)
+    print("MANUAL SETUP INSTRUCTIONS FOR SIGNALRGB")
+    print("="*60)
+    print("\n1. Open SignalRGB and create a new Custom Effect")
+    print("\n2. ADD LAYERS IN THIS ORDER:")
+    print("\n   Layer 1 - Background:")
+    print("   • Type: Static Color")
+    print("   • RGB: 255, 0, 30 (Deep Red)")
+    print("   • Brightness: 40%")
+    
+    print("\n   Layer 2 - Pulse Effect:")
+    print("   • Type: Breathing/Pulse")
+    print("   • Color 1: RGB 255, 0, 30 (Deep Red)")
+    print("   • Color 2: RGB 10, 0, 10 (Shadow Black)")
+    print("   • Speed: 2")
+    print("   • Blend Mode: Overlay")
+    
+    print("\n   Layer 3 - Gradient Sweep:")
+    print("   • Type: Gradient Wave/Sweep")
+    print("   • Color: RGB 0, 20, 80 (Upside Down Blue)")
+    print("   • Direction: Left to Right")
+    print("   • Speed: 3")
+    print("   • Blend Mode: Additive")
+    
+    print("\n   Layer 4 - Flicker:")
+    print("   • Type: Random Flicker/Lightning")
+    print("   • Color: RGB 255, 255, 255 (White)")
+    print("   • Intensity: 10%")
+    print("   • Frequency: 0.5 seconds (500ms)")
+    print("   • Blend Mode: Lighten")
+    
+    print("\n   Layer 5 - Vignette:")
+    print("   • Type: Vignette/Edge Effect")
+    print("   • Color: RGB 10, 0, 10 (Shadow Black)")
+    print("   • Softness: High/70%")
+    print("   • Position: Edges")
+    print("\n" + "="*60)
+    return True
+
+if __name__ == "__main__":
+    print("Applying custom atmospheric lighting effect to SignalRGB...\n")
+    create_custom_effect()
